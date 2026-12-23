@@ -7,10 +7,10 @@
 🤗 <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">Model</a>
 &nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data">SFT Data</a>
 &nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-rl-data">RL Data</a>
+&nbsp;|&nbsp; 💻 <a href="https://github.com/llm-jp/TitanVLM">TitanVLM</a>
 &nbsp;|&nbsp; 📄 <a href="#citation">Paper</a>
 &nbsp;|&nbsp; 📈 <a href="https://llm-jp.github.io/llm-jp-4.1-vl">Training Log</a>
 &nbsp;|&nbsp; 🏆 <a href="https://llm-jp.github.io/simple-evals-mm">Leaderboard</a>
-&nbsp;|&nbsp; 🧑‍🍳 <a href="#cookbooks">Cookbooks</a>
 
 </div>
 
