@@ -14,9 +14,6 @@
 
 </div>
 
-> This repository was previously `llm-jp/llm-jp-4-vl`. The code for **LLM-jp-4 VL 9B** is kept at the
-> [`llm-jp-4-vl`](https://github.com/llm-jp/llm-jp-4.1-vl/tree/llm-jp-4-vl) tag.
-
 ## Introduction
 
 **LLM-jp-4.1 VL 9B** is a fully open reasoning vision-language model (VLM) developed by [LLM-jp](https://llm-jp.nii.ac.jp/).
@@ -37,7 +34,7 @@ Its weights, training data, training code and training recipe are all released.
 
 ## News
 
-- **2026-12**: LLM-jp-4.1 VL 9B, its SFT checkpoint, the SFT and RL data, the training logs and the tech report are released.
+- **2027-01 (planned)**: release of LLM-jp-4.1 VL 9B, its SFT checkpoint, the SFT and RL data, the training logs and the tech report.
 
 ## Models
 
