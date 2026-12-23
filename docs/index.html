@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM-jp-4.1 VL 9B · Training log</title>
+<meta name="description" content="Training logs of LLM-jp-4.1 VL 9B: the final SFT run and the release RL run.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f6f4;
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --hairline: #e4e4e2;
+  --grid: #efefef;
+  --axis: #c2c2c2;
+  --accent: #257de0;
+  --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+  --effort-low: #84b9f3; --effort-medium: #257de0; --effort-high: #0f4a96;
+  --ref: #9a9a9a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --hairline: #2c2c2c; --grid: #262626; --axis: #474747; --accent: #338ced;
+    --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+    --effort-low: #9dc8f7; --effort-medium: #338ced; --effort-high: #1757ac;
+    --ref: #7a7a7a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111111; --surface-1: #191919; --text-primary: #efefef; --text-secondary: #9c9c9c;
+  --hairline: #2c2c2c; --grid: #262626; --axis: #474747; --accent: #338ced;
+  --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --series-4: #d28e05;
+  --effort-low: #9dc8f7; --effort-medium: #338ced; --effort-high: #1757ac;
+  --ref: #7a7a7a;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--text-primary);
+  font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+a { color: var(--accent); }
+header {
+  position: sticky; top: 0; z-index: 10; background: var(--page);
+  border-bottom: 1px solid var(--hairline);
+}
+.bar { max-width: 1240px; margin: 0 auto; padding: 14px 20px 0; display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; }
+.bar h1 { font-size: 17px; margin: 0; font-weight: 650; letter-spacing: -0.01em; }
+.bar .sub { color: var(--text-secondary); font-size: 13px; }
+.bar .spacer { flex: 1; }
+.theme { border: 1px solid var(--hairline); background: var(--surface-1); color: var(--text-primary);
+  border-radius: 6px; padding: 3px 10px; font: inherit; font-size: 13px; cursor: pointer; }
+nav { max-width: 1240px; margin: 0 auto; padding: 0 20px; display: flex; gap: 4px; }
+nav button { border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 14px;
+  padding: 10px 12px 9px; cursor: pointer; border-bottom: 2px solid transparent; }
+nav button[aria-selected="true"] { color: var(--text-primary); border-bottom-color: var(--text-primary); font-weight: 600; }
+main { max-width: 1240px; margin: 0 auto; padding: 18px 20px 60px; }
+.controls { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; margin: 2px 0 16px;
+  color: var(--text-secondary); font-size: 13px; }
+.controls label { display: flex; align-items: center; gap: 8px; }
+.controls input[type=range] { width: 140px; }
+h2 { font-size: 15px; margin: 26px 0 10px; font-weight: 650; }
+h2 small { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+.tile { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 10px; padding: 12px 14px; }
+.tile .k { color: var(--text-secondary); font-size: 12px; }
+.tile .v { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.tile .n { color: var(--text-secondary); font-size: 12px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+.grid.small { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.card { background: var(--surface-1); border: 1px solid var(--hairline); border-radius: 10px; padding: 12px 12px 8px; position: relative; min-width: 0; }
+.card .head { display: flex; align-items: baseline; gap: 8px; }
+.card .title { font-weight: 600; font-size: 13.5px; }
+.card .note { color: var(--text-secondary); font-size: 12px; }
+.card .tbtn { margin-left: auto; border: 0; background: none; color: var(--text-secondary); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.card .tbtn:hover { color: var(--text-primary); text-decoration: underline; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 4px 0 2px; font-size: 12px; color: var(--text-secondary); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid; }
+.legend i.dash { border-top-style: dashed; }
+svg { display: block; width: 100%; overflow: visible; }
+svg text { fill: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
+.tip { position: fixed; pointer-events: none; z-index: 50; background: var(--surface-1); color: var(--text-primary);
+  border: 1px solid var(--hairline); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,.12);
+  padding: 7px 10px; font-size: 12px; min-width: 150px; display: none; }
+.tip .x { color: var(--text-secondary); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; }
+.tip .row i { width: 12px; border-top: 2px solid; }
+.tip .row b { font-variant-numeric: tabular-nums; font-weight: 650; }
+.tip .row span { color: var(--text-secondary); }
+table.data { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+table.data th, table.data td { text-align: right; padding: 2px 6px; border-bottom: 1px solid var(--hairline); }
+table.data th:first-child, table.data td:first-child { text-align: left; }
+.tablewrap { max-height: 260px; overflow: auto; margin-top: 6px; }
+.prose { max-width: 760px; }
+.prose p, .prose li { color: var(--text-primary); }
+.prose code { font-size: 12.5px; }
+.muted { color: var(--text-secondary); }
+.mix { max-width: 860px; }
+.mixhead { font-weight: 600; font-size: 13px; margin: 10px 0 4px; }
+.mixhead:first-child { margin-top: 0; }
+.mixrow { display: grid; grid-template-columns: 190px 1fr 130px; align-items: center; gap: 10px; font-size: 12.5px; margin: 3px 0; }
+.mixlab { color: var(--text-secondary); }
+.mixtrack { height: 12px; }
+.mixtrack i { display: block; height: 100%; background: var(--series-1); border-radius: 0 4px 4px 0; }
+.mixval { font-variant-numeric: tabular-nums; text-align: right; }
+.links { display: flex; gap: 14px; margin-right: 14px; font-size: 13px; flex-wrap: wrap; }
+.links a { color: var(--text-secondary); text-decoration: none; }
+.links a:hover { color: var(--text-primary); text-decoration: underline; }
+@media (max-width: 900px) { .bar .sub { display: none; } }
+@media (forced-colors: active) { .legend i, .tip .row i { border-top-color: CanvasText !important; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <h1>LLM-jp-4.1 VL 9B · Training log</h1>
+    <span class="sub">final SFT run (60k steps) and release RL run (200 steps)</span>
+    <span class="spacer"></span>
+    <nav class="links" aria-label="Release links">
+      <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">Model</a>
+      <!-- TODO: arXiv URL of the tech report -->
+      <a href="#about" title="arXiv link coming soon">Paper</a>
+      <a href="https://llm-jp.github.io/simple-evals-mm">Leaderboard</a>
+    </nav>
+    <button class="theme" id="theme" type="button" aria-label="Toggle light or dark theme">◐ Theme</button>
+  </div>
+  <nav role="tablist">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="sft" aria-selected="false">SFT</button>
+    <button role="tab" data-tab="rl" aria-selected="false">RL</button>
+    <button role="tab" data-tab="about" aria-selected="false">About</button>
+  </nav>
+</header>
+<main>
+  <div class="controls" id="controls">
+    <label>Smoothing (training curves)
+      <input type="range" id="smooth" min="0" max="0.99" step="0.01" value="0.6">
+      <output id="smoothv">0.60</output>
+    </label>
+    <span class="muted">Hover a chart to read every series at a step. “Table” shows the values.</span>
+  </div>
+  <section id="tab-overview"></section>
+  <section id="tab-sft" hidden></section>
+  <section id="tab-rl" hidden></section>
+  <section id="tab-about" hidden>
+    <div class="prose">
+      <h2>About this page</h2>
+      <p>This page shows the training logs of <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">LLM-jp-4.1 VL 9B</a>,
+      a fully open reasoning VLM built on LLM-jp-4.1 8B thinking and SigLIP&nbsp;2, trained with SFT followed by RL.</p>
+      <ul>
+        <li><b>SFT</b>: 60k steps, a global batch of 4.2M tokens (64 packed sequences of up to 64k tokens), 239B tokens in
+        total, on 64 H200 GPUs. The learning rate decays in the last 12k steps (from step 48k), where half of the data
+        is a long-reasoning subset. Training curves are averaged over bins of 50 steps.</li>
+        <li><b>RL</b>: effort-controlled mixed-task RL from the SFT model. Each step samples 128 questions × 3 reasoning
+        efforts × 16 rollouts. The release model is step 200 (1.2M rollouts, 12.8B trained tokens), on 96 H200 GPUs.</li>
+        <li><b>Validation</b>: 19 benchmarks, each subsampled to at most 500 items for speed (scores are not comparable with
+        the full-set results in the paper). SFT checkpoints are decoded greedily at medium effort. RL checkpoints are sampled
+        (temperature 1.0, top-p 0.97) at each effort, and step 0 is the SFT model under the same settings.</li>
+      </ul>
+      <p>Smoothing is an exponential moving average applied to training curves only, never to validation scores.</p>
+      <p>Links:
+        <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">model</a> ·
+        <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data">SFT data</a> ·
+        <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-rl-data">RL data</a> ·
+        <a href="https://github.com/llm-jp/TitanVLM">training code</a> ·
+        <a href="https://github.com/llm-jp/simple-evals-mm">evaluation code</a> ·
+        <a href="https://llm-jp.github.io/simple-evals-mm">leaderboard</a></p>
+    </div>
+  </section>
+</main>
+<div class="tip" id="tip" role="tooltip"></div>
+<script src="data.js"></script>
+<script>
+"use strict";
+const D = window.TRAINING_LOG;
+const $ = (s, el = document) => el.querySelector(s);
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const NS = "http://www.w3.org/2000/svg";
+
+// ---------- formatting ----------
+function fmtNum(v, digits = 3) {
+  if (v == null || !isFinite(v)) return "–";
+  const a = Math.abs(v);
+  if (a !== 0 && (a < 1e-3 || a >= 1e6)) {
+    if (a >= 1e9) return (v / 1e9).toFixed(1) + "B";
+    if (a >= 1e6) return (v / 1e6).toFixed(1) + "M";
+    return v.toExponential(1);
+  }
+  return Number(v.toPrecision(digits)).toLocaleString("en-US");
+}
+const F = {
+  num: (v) => fmtNum(v),
+  pct: (v) => v == null ? "–" : (v * 100).toFixed(1) + "%",
+  pct100: (v) => v == null ? "–" : v.toFixed(1) + "%",
+  score: (v) => v == null ? "–" : v.toFixed(1),
+  tok: (v) => v == null ? "–" : (v >= 1000 ? (v / 1000).toFixed(1) + "k" : v.toFixed(0)),
+  big: (v) => v == null ? "–" : v === 0 ? "0" : (v >= 1e9 ? (v / 1e9).toFixed(1) + "B" : (v / 1e6).toFixed(0) + "M"),
+  sci: (v) => v == null ? "–" : v === 0 ? "0" : v.toExponential(1),
+  sec: (v) => v == null ? "–" : (v >= 100 ? v.toFixed(0) : v.toFixed(1)) + " s",
+};
+const stepFmt = (x) => x >= 1000 ? (x / 1000).toFixed(x % 1000 ? 1 : 0) + "k" : String(x);
+
+function niceTicks(lo, hi, n = 4) {
+  if (!(hi > lo)) { const d = Math.abs(lo) || 1; lo -= d * 0.1; hi += d * 0.1; }
+  const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map(m => m * mag).find(s => s >= raw);
+  const t = [];
+  for (let v = Math.ceil(lo / step) * step; v <= hi + step * 1e-6; v += step) t.push(+v.toPrecision(12));
+  return { ticks: t, lo: Math.min(lo, t[0]), hi: Math.max(hi, t[t.length - 1]) };
+}
+
+function ema(ys, a) {
+  if (!a) return ys;
+  let s = null;
+  return ys.map(y => { if (y == null) return null; s = s == null ? y : a * s + (1 - a) * y; return s; });
+}
+
+// ---------- chart ----------
+// spec: {title, note, x: [...], series: [{name, y: [...], color (css var), dash, smooth: bool}], fmt, yfmt,
+//        markers: bool, xmark: {x, label}, height, ylo, yhi}
+const charts = [];
+function chart(parent, spec) {
+  const card = document.createElement("div");
+  card.className = "card";
+  const head = document.createElement("div"); head.className = "head";
+  const t = document.createElement("span"); t.className = "title"; t.textContent = spec.title; head.append(t);
+  if (spec.note) { const n = document.createElement("span"); n.className = "note"; n.textContent = spec.note; head.append(n); }
+  const tb = document.createElement("button"); tb.className = "tbtn"; tb.type = "button"; tb.textContent = "Table";
+  head.append(tb); card.append(head);
+  if (spec.series.length >= 2) {
+    const lg = document.createElement("div"); lg.className = "legend";
+    for (const s of spec.series) {
+      const sp = document.createElement("span"); const i = document.createElement("i");
+      i.style.borderTopColor = `var(${s.color})`; if (s.dash) i.className = "dash";
+      const tx = document.createElement("span"); tx.textContent = s.name; sp.append(i, tx); lg.append(sp);
+    }
+    card.append(lg);
+  }
+  const svg = document.createElementNS(NS, "svg"); card.append(svg);
+  const tw = document.createElement("div"); tw.className = "tablewrap"; tw.hidden = true; card.append(tw);
+  tb.addEventListener("click", () => {
+    tw.hidden = !tw.hidden; tb.textContent = tw.hidden ? "Table" : "Chart";
+    svg.style.display = tw.hidden ? "" : "none";
+    if (!tw.hidden && !tw.firstChild) tw.append(makeTable(spec));
+  });
+  parent.append(card);
+  const c = { spec, svg, card };
+  charts.push(c);
+  return c;
+}
+
+function makeTable(spec) {
+  const tbl = document.createElement("table"); tbl.className = "data";
+  const hr = document.createElement("tr");
+  for (const h of ["step", ...spec.series.map(s => s.name)]) { const th = document.createElement("th"); th.textContent = h; hr.append(th); }
+  tbl.append(hr);
+  const n = spec.x.length, stride = n > 120 ? Math.ceil(n / 120) : 1;
+  const fmt = spec.yfmt || F.num;
+  for (let i = 0; i < n; i += stride) {
+    const tr = document.createElement("tr");
+    const td0 = document.createElement("td"); td0.textContent = spec.x[i].toLocaleString("en-US"); tr.append(td0);
+    for (const s of spec.series) { const td = document.createElement("td"); td.textContent = fmt(s.y[i]); tr.append(td); }
+    tbl.append(tr);
+  }
+  return tbl;
+}
+
+function render(c) {
+  const { spec, svg } = c;
+  const W = Math.max(200, svg.clientWidth || svg.parentNode.clientWidth - 24);
+  const H = spec.height || 190;
+  const lab = !spec.nolabels && spec.series.length <= 4 && spec.series.length >= 2;
+  const m = { l: 44, r: lab ? 12 + 6.2 * Math.max(...spec.series.map(s => s.name.length)) : 12, t: 8, b: 22 };
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("height", H);
+  svg.textContent = "";
+  const a = +$("#smooth").value;
+  const ys = spec.series.map(s => s.smooth === false ? s.y : ema(s.y, a));
+  const xs = spec.x;
+  let lo = spec.ylo != null ? spec.ylo : Infinity, hi = spec.yhi != null ? spec.yhi : -Infinity;
+  const xskip = spec.yskip ? xs[0] + spec.yskip * (xs[xs.length - 1] - xs[0]) : -Infinity;
+  if (spec.ylo == null || spec.yhi == null) for (const y of ys) for (let i = 0; i < y.length; i++) { const v = y[i]; if (v == null || xs[i] < xskip) continue;
+    if (spec.ylo == null) lo = Math.min(lo, v);
+    if (spec.yhi == null) hi = Math.max(hi, v);
+  }
+  if (!isFinite(lo)) { lo = 0; hi = 1; }
+  const T = niceTicks(lo, hi, 4);
+  const x0 = xs[0], x1 = xs[xs.length - 1] === x0 ? x0 + 1 : xs[xs.length - 1];
+  const X = (x) => m.l + (x - x0) / (x1 - x0) * (W - m.l - m.r);
+  const Y = (y) => H - m.b - (y - T.lo) / (T.hi - T.lo) * (H - m.t - m.b);
+  const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+  // grid + y ticks
+  const yf = spec.yfmt || F.num;
+  for (const t of T.ticks) {
+    el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: css("--grid"), "stroke-width": 1 });
+    const tx = el("text", { x: m.l - 6, y: Y(t) + 3.5, "text-anchor": "end" }); tx.textContent = yf(t);
+  }
+  el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: css("--axis"), "stroke-width": 1 });
+  // x ticks
+  const XT = niceTicks(x0, x1, Math.max(4, Math.floor((W - m.l - m.r) / 70)));
+  for (const t of XT.ticks) if (t >= x0 && t <= x1) {
+    const tx = el("text", { x: X(t), y: H - 6, "text-anchor": "middle" }); tx.textContent = stepFmt(t);
+  }
+  for (const xm of [].concat(spec.xmark || [])) {
+    if (xm.x < x0 || xm.x > x1) continue;
+    el("line", { x1: X(xm.x), x2: X(xm.x), y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-dasharray": xm.dash || "3 3" });
+    if (!spec.nolabels) { const tx = el("text", { x: X(xm.x) + 4, y: m.t + 10 + (xm.row || 0) * 12 }); tx.textContent = xm.label; }
+  }
+  // lines (clipped to the plot area, so a skipped initial spike leaves through the top)
+  const cid = "c" + Math.random().toString(36).slice(2);
+  const cp = el("clipPath", { id: cid }); el("rect", { x: m.l, y: m.t - 4, width: W - m.l - m.r + 4, height: H - m.t - m.b + 8 }, cp);
+  const ends = [];
+  spec.series.forEach((s, k) => {
+    const col = css(s.color);
+    let d = "", pen = false;
+    ys[k].forEach((v, i) => {
+      if (v == null) { if (!spec.markers) pen = false; return; }
+      d += (pen ? "L" : "M") + X(xs[i]).toFixed(1) + "," + Y(v).toFixed(1); pen = true;
+    });
+    el("path", { d, fill: "none", stroke: col, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+      "stroke-dasharray": s.dash ? "5 4" : "", "clip-path": `url(#${cid})` });
+    if (spec.markers) ys[k].forEach((v, i) => { if (v != null) el("circle", { cx: X(xs[i]), cy: Y(v), r: 4, fill: col, stroke: css("--surface-1"), "stroke-width": 2 }); });
+    let li = ys[k].length - 1; while (li >= 0 && ys[k][li] == null) li--;
+    if (li >= 0) ends.push({ y: Y(ys[k][li]), name: s.name });
+  });
+  // direct end labels for 2-4 series, nudged apart
+  if (lab) {
+    ends.sort((p, q) => p.y - q.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 12) ends[i].y = ends[i - 1].y + 12;
+    for (const e of ends) { const tx = el("text", { x: W - m.r + 6, y: e.y + 3.5 }); tx.textContent = e.name; tx.style.fill = css("--text-primary"); }
+  }
+  // hover layer
+  const hair = el("line", { y1: m.t, y2: H - m.b, stroke: css("--axis"), "stroke-width": 1, visibility: "hidden" });
+  const dots = spec.series.map(s => el("circle", { r: 4, fill: css(s.color), stroke: css("--surface-1"), "stroke-width": 2, visibility: "hidden" }));
+  const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent", tabindex: 0 });
+  const tip = $("#tip");
+  const show = (i, cx, cy) => {
+    hair.setAttribute("x1", X(xs[i])); hair.setAttribute("x2", X(xs[i])); hair.setAttribute("visibility", "visible");
+    tip.textContent = "";
+    const hx = document.createElement("div"); hx.className = "x"; hx.textContent = "step " + xs[i].toLocaleString("en-US"); tip.append(hx);
+    spec.series.forEach((s, k) => {
+      const v = ys[k][i];
+      if (v == null) { dots[k].setAttribute("visibility", "hidden"); }
+      else { dots[k].setAttribute("cx", X(xs[i])); dots[k].setAttribute("cy", Y(v)); dots[k].setAttribute("visibility", "visible"); }
+      const r = document.createElement("div"); r.className = "row";
+      const ik = document.createElement("i"); ik.style.borderTopColor = css(s.color); if (s.dash) ik.style.borderTopStyle = "dashed";
+      const b = document.createElement("b"); b.textContent = yf(v);
+      const nm = document.createElement("span"); nm.textContent = s.name;
+      r.append(ik, b, nm); tip.append(r);
+    });
+    tip.style.display = "block";
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - tw - 8, cx + 14) + "px";
+    tip.style.top = Math.max(8, cy - th - 10) + "px";
+  };
+  const nearest = (px) => { let best = 0, bd = Infinity; xs.forEach((x, i) => { const d = Math.abs(X(x) - px); if (d < bd) { bd = d; best = i; } }); return best; };
+  hit.addEventListener("pointermove", (ev) => {
+    const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * W / r.width;
+    show(nearest(px), ev.clientX, ev.clientY);
+  });
+  const hide = () => { hair.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); tip.style.display = "none"; };
+  hit.addEventListener("pointerleave", hide);
+  let fi = xs.length - 1;
+  hit.addEventListener("focus", () => { const r = svg.getBoundingClientRect(); show(fi, r.left + X(xs[fi]) * r.width / W, r.top + 20); });
+  hit.addEventListener("blur", hide);
+  hit.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      fi = Math.max(0, Math.min(xs.length - 1, fi + (ev.key === "ArrowLeft" ? -1 : 1)));
+      const r = svg.getBoundingClientRect(); show(fi, r.left + X(xs[fi]) * r.width / W, r.top + 20); ev.preventDefault();
+    }
+  });
+}
+
+function renderVisible() { for (const c of charts) if (c.card.offsetParent !== null) render(c); }
+
+// ---------- page content ----------
+const S = D.sft.series, SX = D.sft.x, R = D.rl.series, RX = D.rl.x, SE = D.sft_eval, RE = D.rl_eval;
+// second data epoch at 29,665 (the loss drops: the data repeat), job resume at 34k (see the
+// timeline on the Overview), LR decay at 48k (also a new job)
+const DECAY = [{ x: 29665, label: "epoch 2", dash: "1 3" }, { x: 34000, label: "resume", dash: "1 3", row: 1 }, { x: 48000, label: "LR decay" }];
+const RL_RESUME = { x: 125, label: "resume", dash: "1 3" };
+const TL = D.timeline;
+const DOMAIN_NAMES = [["ocr", "OCR"], ["doc_qa", "Document QA"], ["chart_table", "Charts and tables"], ["general_vqa", "General VQA"],
+  ["stem_math", "STEM and math"], ["multi_image_mt", "Multi-image, multi-turn"], ["gui_agent_vl", "GUI agent"],
+  ["text_reasoning", "Text reasoning"], ["text_general", "Text general"], ["text_agentic", "Text agentic"]];
+const EFF = [["low", "--effort-low"], ["medium", "--effort-medium"], ["high", "--effort-high"]];
+const CAT = ["--series-1", "--series-2", "--series-3", "--series-4"];
+const TASK = Object.fromEntries(D.tasks);
+const last = (a) => { for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i]; return null; };
+
+function section(parent, title, note, small) {
+  const h = document.createElement("h2"); h.textContent = title;
+  if (note) { const s = document.createElement("small"); s.textContent = note; h.append(s); }
+  const g = document.createElement("div"); g.className = small ? "grid small" : "grid";
+  parent.append(h, g); return g;
+}
+function tile(parent, k, v, n) {
+  const t = document.createElement("div"); t.className = "tile";
+  for (const [cls, txt] of [["k", k], ["v", v], ["n", n]]) { const d = document.createElement("div"); d.className = cls; d.textContent = txt; t.append(d); }
+  parent.append(t);
+}
+const sftLine = (name, key, color = "--series-1", extra = {}) => ({ name, y: S[key], color, ...extra });
+const rlLine = (name, key, color = "--series-1", extra = {}) => ({ name, y: R[key], color, ...extra });
+
+function timelineTable(P) {
+  const h = document.createElement("h2"); h.textContent = "Timeline";
+  const sm = document.createElement("small");
+  sm.textContent = "jobs on the path of the released checkpoints, wall clock from the job logs (JST), including startup and checkpoint loading";
+  h.append(sm); P.append(h);
+  const card = document.createElement("div"); card.className = "card";
+  const tb = document.createElement("table"); tb.className = "data";
+  const hr = tb.insertRow();
+  for (const c of ["Phase", "Job", "Steps", "Start", "End", "Hours", "GPUs", "GPU-hours", "Note"]) {
+    const th = document.createElement("th"); th.textContent = c; if (c === "Note") th.style.textAlign = "left"; hr.append(th);
+  }
+  for (const j of TL.jobs) {
+    const r = tb.insertRow();
+    const cells = [j.phase, j.job, `${j.first.toLocaleString()} – ${j.last.toLocaleString()}`, j.start, j.end,
+      j.hours.toFixed(1), j.gpus, j.gpu_hours.toLocaleString(), j.note];
+    cells.forEach((v, i) => { const td = r.insertCell(); td.textContent = v; if (i === 8) td.style.textAlign = "left"; });
+  }
+  card.append(tb); P.append(card);
+}
+
+// Overview
+(function overview() {
+  const P = $("#tab-overview");
+  const h = document.createElement("h2"); h.textContent = "At a glance"; P.append(h);
+  const tiles = document.createElement("div"); tiles.className = "tiles"; P.append(tiles);
+  tile(tiles, "SFT tokens", F.big(last(S["data/tokens_seen"])), "60k steps, 64 H200 GPUs");
+  tile(tiles, "SFT final train loss", fmtNum(last(ema(S["loss/train"], 0.9))), "smoothed, step 60k");
+  tile(tiles, "Validation after SFT", F.score(last(SE.series.mean19)), "19-task mean, greedy, medium");
+  tile(tiles, "RL rollouts", "1.2M", "200 steps, 96 H200 GPUs");
+  tile(tiles, "Validation after RL", F.score(last(RE.medium.series.mean19)), "19-task mean, sampled, medium");
+  tile(tiles, "RL gain (medium)", "+" + (last(RE.medium.series.mean19) - RE.medium.series.mean19[0]).toFixed(1), "step 0 → 200, same settings");
+  for (const ph of ["SFT", "RL"]) {
+    const t = TL.total[ph];
+    tile(tiles, ph + " training time", (t.hours / 24).toFixed(1) + " days",
+      `${t.hours.toFixed(0)} h in ${t.jobs} jobs, ${(t.gpu_hours / 1000).toFixed(1)}k GPU-hours`);
+  }
+  timelineTable(P);
+  const g1 = section(P, "SFT", "60k steps");
+  chart(g1, { title: "Training loss", x: SX, series: [sftLine("train loss", "loss/train")], xmark: DECAY, yskip: 0.02 });
+  chart(g1, { title: "Validation score", note: "19 subsampled benchmarks, greedy, medium", x: SE.x, markers: true, yfmt: F.score,
+    series: [{ name: "multimodal (13)", y: SE.series.multimodal, color: "--series-1", smooth: false },
+             { name: "text-only (6)", y: SE.series.text, color: "--series-2", smooth: false }], xmark: DECAY });
+  const g2 = section(P, "RL", "200 steps, three reasoning efforts");
+  chart(g2, { title: "Rollout reward", note: "raw task reward", x: RX, yfmt: F.num,
+    series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/raw_reward`, c)) });
+  chart(g2, { title: "Rollout length", note: "mean response tokens", x: RX, yfmt: F.tok,
+    series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/response_len`, c)) });
+  chart(g2, { title: "Validation score", note: "19-task mean, sampled", x: RE.medium.x, markers: true, yfmt: F.score,
+    series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.mean19, color: c, smooth: false, xs: RE[e].x })) , xalign: true });
+  chart(g2, { title: "Validation output length", note: "19-task mean tokens", x: RE.medium.x, markers: true, yfmt: F.tok,
+    series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.len19, color: c, smooth: false })) , xalign: true });
+})();
+
+// RL eval efforts may have different step lists: align every effort on the union of steps
+(function alignRL() {
+  const xs = [...new Set(Object.values(RE).flatMap(d => d.x))].sort((a, b) => a - b);
+  for (const e in RE) {
+    const d = RE[e], idx = Object.fromEntries(d.x.map((x, i) => [x, i]));
+    for (const k in d.series) d.series[k] = xs.map(x => idx[x] == null ? null : d.series[k][idx[x]]);
+    d.x = xs;
+  }
+  for (const c of charts) if (c.spec.xalign) {
+    c.spec.x = xs;
+    c.spec.series.forEach((s, k) => { const e = EFF[k][0]; s.y = /length/i.test(c.spec.title) ? RE[e].series.len19 : RE[e].series.mean19; });
+  }
+})();
+
+// SFT
+(function sft() {
+  const P = $("#tab-sft");
+  let g = section(P, "Loss", "token-mean cross-entropy, averaged over 50-step bins");
+  chart(g, { title: "Training loss", x: SX, series: [sftLine("train loss", "loss/train")], xmark: DECAY, yskip: 0.02 });
+  chart(g, { title: "Loss by reasoning effort", x: SX, xmark: DECAY, yskip: 0.02,
+    series: EFF.map(([e, c]) => sftLine(e, `loss/effort/${e}`, c)) });
+  g = section(P, "Loss by data domain", "train loss in grey for reference", true);
+  for (const [k, name] of DOMAIN_NAMES)
+    chart(g, { title: name, x: SX, height: 140, xmark: DECAY, yskip: 0.02, nolabels: true,
+      series: [sftLine(name, `loss/domain/${k}`), sftLine("train loss", "loss/train", "--ref", { dash: true })] });
+  g = section(P, "Batch composition", "share of the documents in each global batch, by data domain", true);
+  chart(g, { title: "Multimodal vs text-only", x: SX, height: 140, xmark: DECAY, yfmt: F.pct, ylo: 0, yhi: 1,
+    series: [sftLine("multimodal", "share/multimodal"), sftLine("text-only", "share/text", "--series-2")] });
+  for (const [k, name] of DOMAIN_NAMES)
+    chart(g, { title: name, x: SX, height: 140, xmark: DECAY, yfmt: F.pct, ylo: 0, nolabels: true,
+      series: [sftLine(name, `share/${k}`)] });
+  g = section(P, "Optimization");
+  chart(g, { title: "Learning rate", x: SX, series: [sftLine("learning rate", "optim/lr", "--series-1", { smooth: false })], yfmt: F.sci, ylo: 0 });
+  chart(g, { title: "Gradient norm", note: "global, before clipping", x: SX, series: [sftLine("grad norm", "optim/grad_norm")], xmark: DECAY, yskip: 0.02 });
+  chart(g, { title: "Gradient norm by component", x: SX, xmark: DECAY, yskip: 0.02, series: [
+    sftLine("language model", "optim/grad_norm/language_model", "--series-1"),
+    sftLine("vision encoder", "optim/grad_norm/vision_backbone", "--series-2"),
+    sftLine("projector", "optim/grad_norm/mlp1", "--series-3")] });
+  chart(g, { title: "Parameter norm", x: SX, series: [sftLine("param norm", "optim/param_norm")], xmark: DECAY });
+  g = section(P, "Data");
+  chart(g, { title: "Tokens seen", x: SX, series: [sftLine("tokens", "data/tokens_seen", "--series-1", { smooth: false })], yfmt: F.big, ylo: 0 });
+  chart(g, { title: "Token composition", note: "share of tokens per packed row", x: SX, yfmt: F.pct, xmark: DECAY, series: [
+    sftLine("image", "data/frac/image", "--series-1"), sftLine("reasoning trace", "data/frac/cot", "--series-2"),
+    sftLine("final answer", "data/frac/final", "--series-3"), sftLine("supervised", "data/frac/supervised", "--series-4")] });
+  chart(g, { title: "Documents per packed row", x: SX, series: [sftLine("documents", "data/docs_per_row")], xmark: DECAY });
+  chart(g, { title: "Packing fill", note: "tokens / 64k", x: SX, series: [sftLine("fill", "data/packing_fill")], yfmt: F.pct, xmark: DECAY });
+  g = section(P, "Throughput and hardware");
+  chart(g, { title: "Throughput", note: "tokens / s / GPU", x: SX, series: [sftLine("tok/s/GPU", "perf/tps_per_gpu")], xmark: DECAY });
+  chart(g, { title: "Model FLOPs utilization", x: SX, series: [sftLine("MFU", "perf/mfu_pct")], yfmt: F.pct100, xmark: DECAY });
+  chart(g, { title: "Step time", x: SX, series: [sftLine("step time", "perf/step_time_s")], yfmt: F.sec, xmark: DECAY });
+  chart(g, { title: "Load imbalance", note: "max / mean rank FLOPs", x: SX, series: [sftLine("imbalance", "perf/imbalance")], xmark: DECAY });
+  chart(g, { title: "Peak reserved memory", note: "GiB per GPU", x: SX, series: [sftLine("GiB", "memory/max_reserved(GiB)")], xmark: DECAY });
+  chart(g, { title: "GPU power", note: "W, mean over GPUs", x: SX, series: [sftLine("W", "perf/gpu_power_w_mean")], xmark: DECAY });
+  g = section(P, "Validation", "every 5k steps, greedy decoding at medium effort");
+  chart(g, { title: "19-task mean", x: SE.x, markers: true, yfmt: F.score, xmark: DECAY,
+    series: [{ name: "19-task mean", y: SE.series.mean19, color: "--series-1", smooth: false }] });
+  chart(g, { title: "Multimodal domains", x: SE.x, markers: true, yfmt: F.score, xmark: DECAY,
+    series: ["Document", "General VQA", "Visual STEM", "Multi-image"].map((n, i) => ({ name: n, y: SE.series["group/" + n], color: CAT[i], smooth: false })) });
+  g = section(P, "Validation by benchmark", "score, greedy, medium", true);
+  for (const [k, name] of D.tasks) chart(g, { title: name, x: SE.x, markers: true, yfmt: F.score, height: 140, xmark: DECAY,
+    series: [{ name, y: SE.series["task/" + k], color: "--series-1", smooth: false }] });
+})();
+
+// RL
+function mixBars(P) {
+  // horizontal bars: one per dataset, grouped by domain (domain share in the heading of each group)
+  const h = document.createElement("h2"); h.textContent = "Data mix";
+  const sm = document.createElement("small");
+  sm.textContent = "questions per dataset in the RL data, the expected batch composition (prompts are sampled uniformly; each question is trained at all three efforts). This run did not log the per-step composition, which dynamic sampling shifts towards questions that are neither always solved nor never solved.";
+  h.append(sm); P.append(h);
+  const card = document.createElement("div"); card.className = "card mix";
+  const tot = D.rl_mix.reduce((a, r) => a + r.questions, 0), max = Math.max(...D.rl_mix.map(r => r.questions));
+  let dom = null;
+  for (const r of D.rl_mix) {
+    if (r.domain !== dom) {
+      dom = r.domain;
+      const dsum = D.rl_mix.filter(x => x.domain === dom).reduce((a, x) => a + x.questions, 0);
+      const hd = document.createElement("div"); hd.className = "mixhead";
+      hd.textContent = `${dom}  ${(100 * dsum / tot).toFixed(1)}%`; card.append(hd);
+    }
+    const row = document.createElement("div"); row.className = "mixrow";
+    const lab = document.createElement("span"); lab.className = "mixlab"; lab.textContent = r.dataset;
+    const track = document.createElement("span"); track.className = "mixtrack";
+    const bar = document.createElement("i"); bar.style.width = (100 * r.questions / max) + "%"; track.append(bar);
+    const val = document.createElement("span"); val.className = "mixval";
+    val.textContent = `${r.questions.toLocaleString()}  (${(100 * r.questions / tot).toFixed(1)}%)`;
+    row.append(lab, track, val); card.append(row);
+  }
+  P.append(card);
+}
+
+(function rl() {
+  const P = $("#tab-rl");
+  mixBars(P);
+  let g = section(P, "Reward", "per reasoning effort, before the length penalty");
+  chart(g, { title: "Rollout reward", x: RX, series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/raw_reward`, c)) });
+  chart(g, { title: "Length penalty", note: "mean penalty applied per rollout", x: RX, series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/len_penalty`, c)) });
+  g = section(P, "Response length");
+  chart(g, { title: "Mean response length", note: "tokens", x: RX, yfmt: F.tok, series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/response_len`, c)) });
+  chart(g, { title: "Truncated rollouts", note: "share hitting the 32k limit", x: RX, yfmt: F.pct, series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/truncated_ratio`, c)) });
+  g = section(P, "Policy optimization");
+  chart(g, { title: "Entropy", x: RX, series: [rlLine("entropy", "train/entropy_loss")] });
+  chart(g, { title: "Gradient norm", x: RX, series: [rlLine("grad norm", "train/grad_norm")] });
+  chart(g, { title: "Training–inference mismatch", note: "mean |log p_train − log p_rollout|", x: RX, series: [rlLine("|Δ log p|", "train/train_rollout_logprob_abs_diff")] });
+  chart(g, { title: "Importance-ratio cap hits", note: "truncated importance sampling", x: RX, yfmt: F.pct, series: [rlLine("TIS clip", "train/tis_clipfrac")] });
+  g = section(P, "Throughput and sampling");
+  chart(g, { title: "Step time", note: "rollout vs training", x: RX, yfmt: F.sec, xmark: RL_RESUME, series: [
+    rlLine("step", "perf/step_time", "--series-1"), rlLine("rollout", "perf/rollout_time", "--series-2"), rlLine("train", "perf/train_time", "--series-3")] });
+  chart(g, { title: "Decode throughput", note: "tokens / s / GPU", x: RX, xmark: RL_RESUME, series: [rlLine("decode", "perf/decode/throughput/mean")] });
+  chart(g, { title: "Training throughput", note: "tokens / s / GPU", x: RX, series: [rlLine("train", "perf/actor_train_tok_per_s")] });
+  chart(g, { title: "Prefix-cache hit rate", x: RX, yfmt: F.pct, series: [rlLine("hit rate", "rollout/prefix_cache_hit_rate")] });
+  chart(g, { title: "Staleness", note: "mean policy versions behind (partial rollouts)", x: RX, xmark: RL_RESUME, series: [rlLine("staleness", "rollout/stale/mean")] });
+  chart(g, { title: "Groups dropped by dynamic sampling", note: "groups per step with all rollouts wrong or all correct", x: RX, series: [
+    rlLine("all wrong", "rollout/dynamic_filter/drop_zero_std_0.0", "--series-1"), rlLine("all correct", "rollout/dynamic_filter/drop_zero_std_1.0", "--series-2")] });
+  g = section(P, "Validation", "19 subsampled benchmarks, sampled decoding, step 0 = SFT model");
+  chart(g, { title: "19-task mean", x: RE.medium.x, markers: true, yfmt: F.score,
+    series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.mean19, color: c, smooth: false })) });
+  chart(g, { title: "Mean output length", note: "tokens", x: RE.medium.x, markers: true, yfmt: F.tok,
+    series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.len19, color: c, smooth: false })) });
+  g = section(P, "Validation by benchmark", "score per effort", true);
+  for (const [k, name] of D.tasks) chart(g, { title: name, x: RE.medium.x, markers: true, yfmt: F.score, height: 150, nolabels: true,
+    series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series["task/" + k], color: c, smooth: false })) });
+})();
+
+// ---------- wiring ----------
+function setTab(name) {
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === name));
+  for (const t of ["overview", "sft", "rl", "about"]) $("#tab-" + t).hidden = t !== name;
+  $("#controls").hidden = name === "about";
+  history.replaceState(null, "", "#" + name);
+  renderVisible();
+}
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => setTab(b.dataset.tab)));
+$("#smooth").addEventListener("input", (e) => { $("#smoothv").textContent = (+e.target.value).toFixed(2); renderVisible(); });
+$("#theme").addEventListener("click", () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  renderVisible();
+});
+let rt; window.addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderVisible, 120); });
+{ const h = (location.hash || "").slice(1); setTab(["overview", "sft", "rl", "about"].includes(h) ? h : "overview"); }
+</script>
+</body>
+</html>

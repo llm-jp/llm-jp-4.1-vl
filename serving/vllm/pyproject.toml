@@ -1,0 +1,16 @@
+[project]
+name = "llmjpvl-vllm"
+version = "0.1.0"
+description = "vLLM plugin for LLM-jp-VL (LLMjpVLModel): no vLLM file changed"
+requires-python = ">=3.10"
+dependencies = []  # vllm (tested: 0.32.0) is expected in the environment
+
+[project.entry-points."vllm.general_plugins"]
+llmjpvl = "llmjpvl_vllm:register"
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["llmjpvl_vllm"]

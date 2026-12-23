@@ -1,7 +1,7 @@
-"""Registration of LLM-jp-VL (LLMjpVLModel) in SGLang, without modifying the sglang package.
+"""Registration of the LLM-jp-VL model for SGLang (tested with sglang 0.5.23).
 
-Imported in every SGLang process by ../sitecustomize.py (put inference/sglang on PYTHONPATH; launch.sh does), so the
-scheduler / tokenizer-manager / detokenizer subprocesses register it too:
+`serving/sglang/sitecustomize.py` imports this module in every Python process (SGLang spawns a scheduler,
+a tokenizer manager and a detokenizer), so they all register the model without modifying the sglang package:
 
 - SGLANG_EXTERNAL_MODEL_PACKAGE -> sglang's ModelRegistry imports `llmjpvl_sglang.models`
   (EntryClass LLMjpVLModel = hf_config.architectures[0]).
@@ -12,7 +12,7 @@ scheduler / tokenizer-manager / detokenizer subprocesses register it too:
     llmjpvl_sglang.processors (image tiling + <|image_pad|> expansion);
   * sglang.srt.entrypoints.openai.serving_chat: undo the spaces the llm-jp tokenizer's decode inserts after special
     tokens in multimodal prompts (llmjpvl_sglang.prompt_fix), and keep the images of a "string"-format chat template
-    (llm-jp-4-vl-9b's): sglang 0.5.23 drops them, the HF path puts "<image>" per image before the text.
+    (the released model's): sglang 0.5.23 drops them, the HF path puts "<image>" per image before the text.
 
 Ported from llm-jp/llmjpvl sglang_plugin (sitecustomize.py, commit 012710d, BSD-3-Clause).
 """

@@ -19,16 +19,23 @@ from sglang.srt.managers.mm_utils import (
     MultiModalityDataPaddingPatternTokenPairs,
     general_mm_embed_routine,
 )
-from sglang.srt.managers.schedule_batch import (
-    Modality,
-    MultimodalDataItem,
-    MultimodalInputs,
-)
+try:  # sglang <= 0.5.x
+    from sglang.srt.managers.schedule_batch import (
+        Modality,
+        MultimodalDataItem,
+        MultimodalInputs,
+    )
+except ImportError:  # sglang >= 1.0
+    from sglang.srt.managers.req_types import MultimodalDataItem, MultimodalInputs
+    from sglang.srt.multimodal.modality import Modality
 from sglang.srt.model_executor.forward_batch_info import ForwardBatch
 from sglang.srt.model_loader.weight_utils import default_weight_loader
 from sglang.srt.models.llama import LlamaForCausalLM
 from sglang.srt.models.siglip import SiglipVisionModel
-from sglang.srt.utils import add_prefix
+try:
+    from sglang.srt.utils import add_prefix
+except ImportError:  # sglang >= 1.0
+    from sglang.srt.layers.utils.common import add_prefix
 from sglang.utils import logger
 
 

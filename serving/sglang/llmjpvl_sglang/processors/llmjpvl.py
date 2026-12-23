@@ -15,11 +15,15 @@ from typing import List
 import torch
 from PIL import Image
 
-from sglang.srt.managers.schedule_batch import (
-    Modality,
-    MultimodalDataItem,
-    MultimodalProcessorOutput,
-)
+try:  # sglang <= 0.5.x
+    from sglang.srt.managers.schedule_batch import (
+        Modality,
+        MultimodalDataItem,
+        MultimodalProcessorOutput,
+    )
+except ImportError:  # sglang >= 1.0: request types moved to req_types, Modality to multimodal.modality
+    from sglang.srt.managers.req_types import MultimodalDataItem, MultimodalProcessorOutput
+    from sglang.srt.multimodal.modality import Modality
 from sglang.srt.multimodal.processors.base_processor import (
     BaseMultimodalProcessor,
     MultimodalSpecialTokens,

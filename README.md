@@ -1,90 +1,256 @@
-<div align="center" style="line-height: 1;">
-<h1>LLM-jp-4-VL</h1>
+<div align="center">
 
+<img src="assets/llmjp_logo.png" width="64" alt="LLM-jp logo">
 
-  |
-  <a href="https://huggingface.co/llm-jp/llm-jp-4-vl-9b" target="_blank">🤗 Model</a>
-  &nbsp;|
-  <a href="https://llm-jp.nii.ac.jp/blog/llm-jp-4-vl-9b/" target="_blank">📄 Blog</a>
-  &nbsp;|
-  <a href="https://github.com/llm-jp/llm-jp-4-vl" target="_blank">🧑‍💻 Code</a>
-  &nbsp;|
+# LLM-jp-4.1 VL
 
-  <br/>
+🤗 <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">Model</a>
+&nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data">SFT Data</a>
+&nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-rl-data">RL Data</a>
+&nbsp;|&nbsp; 📄 <a href="#citation">Paper</a>
+&nbsp;|&nbsp; 📈 <a href="https://llm-jp.github.io/llm-jp-4.1-vl">Training Log</a>
+&nbsp;|&nbsp; 🏆 <a href="https://llm-jp.github.io/simple-evals-mm">Leaderboard</a>
+&nbsp;|&nbsp; 🧑‍🍳 <a href="#cookbooks">Cookbooks</a>
+
 </div>
 
-LLM-jp-4-VL is a series of vision-language models developed by LLM-jp.
+> This repository was previously `llm-jp/llm-jp-4-vl`. The code for **LLM-jp-4 VL 9B** is kept at the
+> [`llm-jp-4-vl`](https://github.com/llm-jp/llm-jp-4.1-vl/tree/llm-jp-4-vl) tag.
 
-This repository provides sample code for running inference with the LLM-jp-4-VL models.
+## Introduction
 
+**LLM-jp-4.1 VL 9B** is a fully open reasoning vision-language model (VLM) developed by [LLM-jp](https://llm-jp.nii.ac.jp/).
+Its weights, training data, training code and training recipe are all released.
+
+- **Fully open.** Built on the fully open language model [LLM-jp-4.1 8B thinking](https://huggingface.co/llm-jp/llm-jp-4.1-8b-thinking)
+  and the SigLIP 2 vision encoder. The SFT and RL data, the training code ([TitanVLM](https://github.com/llm-jp/TitanVLM))
+  and the full [training logs](https://llm-jp.github.io/llm-jp-4.1-vl) are public.
+- **Controllable reasoning.** Three reasoning efforts (`low`, `medium`, `high`) let you trade accuracy for
+  inference cost. The model writes a reasoning trace before its answer, and its length follows the effort.
+- **Long context.** Up to 64k tokens, with up to 12 image tiles plus a thumbnail per image.
+- **Japanese and English.** Strong on chart understanding, visual perception, instruction following, and Japanese
+  cultural knowledge and document understanding.
+- **Two-stage multimodal post-training.** SFT on 239B tokens, including 24.7M new VQA examples with
+  effort-controlled reasoning traces, then effort-controlled mixed-task RL on 37k curated questions for 1.2M rollouts.
+
+<p align="center"><img src="assets/model-flow-simple.png" width="85%" alt="Training pipeline"></p>
+
+## News
+
+- **2026-12**: LLM-jp-4.1 VL 9B, its SFT checkpoint, the SFT and RL data, the training logs and the tech report are released.
 
 ## Models
 
-| Model | Type | Inference |
+| Model | Description |
+|---|---|
+| [llm-jp/llm-jp-4.1-vl-9b](https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b) | Final model (SFT + RL). Recommended. |
+| [llm-jp/llm-jp-4.1-vl-9b-sft](https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b-sft) | SFT checkpoint, before RL. A starting point for your own RL. |
+
+## Performance
+
+<p align="center"><img src="assets/teaser.png" width="95%" alt="Scores during SFT and RL"></p>
+
+Scores of LLM-jp-4.1 VL 9B throughout SFT and RL on representative benchmarks. Results on all 36 benchmarks, with
+other fully open and open-weight VLMs, are in the tech report and on the
+[simple-evals-mm leaderboard](https://llm-jp.github.io/simple-evals-mm), which also shows every model's outputs.
+
+## Quickstart
+
+### Transformers
+
+Install the dependencies (tested: Python 3.13, `torch==2.8.0`, `transformers==4.57.0`, `flash-attn==2.8.3`).
+Transformers 5 (tested with 5.27.1 and torch 2.16) also works. Without flash-attn the model falls back to eager
+attention, which is slower and uses more memory on long inputs:
+
+```bash
+uv sync
+```
+
+```python
+import torch
+from transformers import AutoModel, AutoProcessor
+
+model_id = "llm-jp/llm-jp-4.1-vl-9b"
+model = AutoModel.from_pretrained(
+    model_id, dtype=torch.bfloat16, trust_remote_code=True, use_flash_attn=True
+).eval().cuda()
+processor = AutoProcessor.from_pretrained(model_id, trust_remote_code=True)
+
+messages = [{"role": "user", "content": [
+    {"type": "image", "image": "assets/tokyo_station.png"},
+    {"type": "text", "text": "この建物の名前と特徴を教えてください。"},
+]}]
+inputs = processor.apply_chat_template(
+    messages, tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt",
+    reasoning_effort="medium",  # "low", "medium" or "high"
+).to(model.device)
+inputs["pixel_values"] = inputs["pixel_values"].to(model.dtype)
+out = model.generate(**inputs, max_new_tokens=16384, do_sample=False)  # returns only the new tokens
+print(processor.decode(out[0], skip_special_tokens=False))
+```
+
+The output follows the [Harmony](https://github.com/openai/harmony) format:
+`<|channel|>analysis<|message|>{reasoning}<|end|><|start|>assistant<|channel|>final<|message|>{answer}<|return|>`.
+[`cookbooks/transformers_chat.py`](cookbooks/transformers_chat.py) splits it into the reasoning and the answer and
+covers text-only, single-image, multi-image and multi-turn inputs.
+
+### Reasoning effort
+
+| Effort | Use |
+|---|---|
+| `low` | Short reasoning, lowest latency. |
+| `medium` | Default. Balanced accuracy and cost. |
+| `high` | Longest reasoning, best on hard math, STEM and visual reasoning. |
+
+Pass it as `reasoning_effort` to `apply_chat_template` (Transformers) or in `chat_template_kwargs` (vLLM / SGLang).
+
+### System prompt
+
+The chat template writes the system message in the Harmony format of LLM-jp-4.1 8B thinking:
+
+```
+You are LLM-jp-4, a large language model trained by LLM-jp.
+Knowledge cutoff: 2025-12
+Current date: 2026-12-21
+
+Reasoning: medium
+...
+```
+
+`Current date` is today's date by default, as in gpt-oss and LLM-jp-4.1. The template takes these arguments, passed
+the same way as `reasoning_effort` (to `apply_chat_template`, or in `chat_template_kwargs`):
+
+| Argument | Default | Use |
 |---|---|---|
-| [`llm-jp/llm-jp-4-vl-9b`](https://huggingface.co/llm-jp/llm-jp-4-vl-9b) | reasoning (Harmony: analysis + final channel) | Transformers, SGLang |
-| [`llm-jp/llm-jp-4-vl-9B-beta`](https://huggingface.co/llm-jp/llm-jp-4-vl-9B-beta) | non-reasoning | Transformers |
+| `conversation_start_date` | today | A fixed date (`"2026-10-28"`), e.g. for reproducible evaluation. `""` drops the line. |
+| `model_identity` | `You are LLM-jp-4, a large language model trained by LLM-jp.` | The first line of the system message. |
+| `knowledge_cutoff` | `2025-12` | The `Knowledge cutoff` line. |
 
-## Inference with Transformers
+For example, `extra_body={"chat_template_kwargs": {"reasoning_effort": "high", "conversation_start_date": "2026-10-28"}}`.
+Both cookbooks take `--date`. A `system` (or `developer`) message in `messages` is rendered as a developer message
+(`# Instructions`), after the system message, as in LLM-jp-4.1 8B thinking.
+
+## Deployment
+
+vLLM and SGLang serve the model through plugins in [`serving/`](serving): no file of vLLM or SGLang is modified.
+Both expose an OpenAI-compatible API.
+
+### vLLM
+
+Tested with vLLM 0.35.0 (and 0.32.0).
 
 ```bash
-git clone https://github.com/llm-jp/llm-jp-4-vl && cd llm-jp-4-vl
-uv sync                              # torch 2.8, transformers 4.57, flash-attn 2.8.3 (Python >= 3.13)
-uv run python cookbooks/basic.py     # text-only, single-image, multi-image and multi-turn examples
+pip install ./serving/vllm
+vllm serve llm-jp/llm-jp-4.1-vl-9b --trust-remote-code \
+    --media-io-kwargs '{"image": {"image_mode": null}}' \
+    --max-model-len 65536 --limit-mm-per-prompt '{"image": 16}' --port 8000
 ```
 
-[`cookbooks/basic.py`](cookbooks/basic.py) loads the model with `trust_remote_code=True`, applies the chat template (`reasoning_effort`: `low` / `medium` / `high`) and keeps only the final channel of the answer. Switch models with `model_id` at the top of the file.
+`--media-io-kwargs` keeps the image conversion identical to Transformers (vLLM otherwise composites transparent
+images on white). See [`serving/vllm/README.md`](serving/vllm/README.md).
 
-## Inference with SGLang (OpenAI-compatible server)
+### SGLang
 
-For evaluation or many requests, serve the model with [SGLang](https://github.com/sgl-project/sglang). SGLang has no built-in support for LLM-jp-VL; [`inference/sglang/`](inference/sglang/) adds it as a plugin that is loaded at startup, without modifying SGLang:
+Tested with SGLang 1.0.1 (and 0.5.23).
 
 ```bash
-bash inference/sglang/install.sh                                         # inference/sglang/.venv: SGLang 0.5.23 (Python 3.11)
-bash inference/sglang/launch.sh llm-jp/llm-jp-4-vl-9b 30000 --dp-size 8  # MODEL PORT [sglang.launch_server args]
-python inference/sglang/client.py --image assets/Shiba_inu.jpg --prompt "この画像を説明してください。"
+export PYTHONPATH=$PWD/serving/sglang:$PYTHONPATH   # registers the model in every SGLang process
+python -m sglang.launch_server --model-path llm-jp/llm-jp-4.1-vl-9b --trust-remote-code --port 30000
 ```
 
-- `client.py` (standard library only) sends an OpenAI chat request with `chat_template_kwargs` (`reasoning_effort`, and `conversation_start_date` for templates with a date line) and `skip_special_tokens: false`, then splits the Harmony output into reasoning and answer. Any OpenAI-compatible client works the same way.
-- The plugin (`inference/sglang/llmjpvl_sglang/`) provides the model (SigLIP2 vision tower → pixel shuffle → MLP → Llama), the image processor (the same tiling and `<|image_pad|>` expansion as `processing_llmjpvl.py`) and two fixes to SGLang's chat path: it keeps images for chat templates that render plain-string content, and it removes the spaces the tokenizer's decode adds after special tokens, so that the prompt SGLang encodes is the one the template rendered.
-- Use the cuDNN bundled with torch: loading an older system cuDNN (e.g. an HPC `cudnn` module) breaks the SigLIP convolution (`CUDNN_STATUS_SUBLIBRARY_LOADING_FAILED`).
+See [`serving/sglang/README.md`](serving/sglang/README.md).
 
-SGLang matches the Transformers implementation (greedy, `reasoning_effort=medium`, one attempt; scores from [simple-evals-mm](https://github.com/llm-jp/simple-evals-mm), GPT-6 Luna as judge):
+### Request example
 
-| `llm-jp/llm-jp-4-vl-9b` | Prompt tokens equal | Transformers | SGLang | Same verdict |
-|---|---:|---:|---:|---:|
-| CVQA-JA-Refined | 200/200 | 68.0 | 69.0 | 178/200 |
-| JGraphQA-Refined | 196/196 | 90.8 | 91.3 | 187/196 |
-| CC-OCR-JA-Refined | 145/145 | 69.7 | 68.3 | 141/145 |
+```python
+from openai import OpenAI
 
-The encoded prompts (text and image tokens) are identical; the remaining differences come from bf16 kernels in long greedy generations (output budget 65,536 tokens).
+client = OpenAI(base_url="http://localhost:8000/v1", api_key="EMPTY")
+r = client.chat.completions.create(
+    model="llm-jp/llm-jp-4.1-vl-9b",
+    messages=[{"role": "user", "content": [
+        {"type": "image_url", "image_url": {"url": "https://example.com/image.jpg"}},
+        {"type": "text", "text": "この画像を説明してください。"},
+    ]}],
+    max_tokens=16384, temperature=0,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}, "skip_special_tokens": False},
+)
+print(r.choices[0].message.content)
+```
 
-## Evaluation Reproduction
-To reproduce the evaluation results reported in our blog post, please refer to [simple-evals-mm](https://github.com/llm-jp/simple-evals-mm), our VLM evaluation framework.
+[`cookbooks/openai_client.py`](cookbooks/openai_client.py) sends local images and splits the reasoning from the answer.
 
-## LICENSE
-This code is released under the Apache 2.0 license.
+### Backend consistency
+
+The three backends give matching mean scores. We evaluated the SFT checkpoint with
+[simple-evals-mm](https://github.com/llm-jp/simple-evals-mm) on 8 benchmarks (100 items each, greedy decoding,
+`medium` effort), serving it with each backend:
+
+| Benchmark | Transformers 4.57 | SGLang 0.5.23 | vLLM 0.32.0 |
+|---|---:|---:|---:|
+| CharXiv (reasoning) | 74.0 | 73.7 | 75.3 |
+| CC-OCR-JA | 81.0 | 81.3 | 80.7 |
+| JDocQA | 90.7 | 89.7 | 89.0 |
+| CVQA-JA | 76.0 | 75.7 | 74.3 |
+| RealWorldQA | 78.0 | 78.7 | 77.0 |
+| CountBenchQA | 83.0 | 84.3 | 84.0 |
+| GPQA Diamond (text) | 45.0 | 49.7 | 49.3 |
+| IFBench (text) | 57.0 | 48.2 | 48.4 |
+| **Mean** | **73.1** | **72.7** | **72.3** |
+
+Scores are the mean over attempts (3 per benchmark, 5 for IFBench). The prompts are token-identical on all three
+backends. Greedy decoding is not bit-identical across them (different kernels and batching), so individual answers
+can differ. The means agree within 1 point. The largest gap is IFBench: on a few prompts the SGLang and vLLM runs
+fell into a repetition loop and hit the 64k-token limit (about 6% of IFBench trials, against 1% with Transformers),
+which counts as a failure.
+
+The log-probs show that the implementations themselves agree. Each backend scored the same 34 prompt + response pairs
+(24 single-image, 8 text-only, one two-image and one two-turn conversation, with the SFT checkpoint's own responses,
+11,392 response tokens) without generating, and we compare the log-prob of every response token with Transformers 4.57:
+
+| Backend | Same input tokens | Mean \|Δ log-prob\| | p99 | Max | Top-1 agreement |
+|---|---:|---:|---:|---:|---:|
+| Transformers 5.27.1 | 34/34 | 0.012 | 0.11 | 0.28 | 99.0% |
+| SGLang 0.5.23 | 34/34 | 0.011 | 0.10 | 0.29 | 99.2% |
+| SGLang 1.0.1 | 34/34 | 0.011 | 0.11 | 0.29 | 99.2% |
+| vLLM 0.35.0 | 34/34 | 0.011 | 0.11 | 0.27 | 99.2% |
+
+All backends build the same input tokens (chat template, image tokens, image tiling), and the log-prob differences
+are at the level of bf16 kernel noise: SGLang and vLLM differ from each other by the same amount (0.010), and image
+conversations differ no more than text-only ones.
+
+## Cookbooks
+
+| Cookbook | Description |
+|---|---|
+| [`transformers_chat.py`](cookbooks/transformers_chat.py) | Text-only, single-image, multi-image and multi-turn chat with Transformers, at a chosen reasoning effort. |
+| [`openai_client.py`](cookbooks/openai_client.py) | The same through a vLLM or SGLang server and the OpenAI client. |
+
+## Training log
+
+The full logs of the SFT run (60k steps, 239B tokens) and the RL run (200 steps, 1.2M rollouts) are at
+**https://llm-jp.github.io/llm-jp-4.1-vl**: loss by domain and effort, optimization, data composition, throughput,
+RL rewards and response lengths per effort, and validation scores during training. The page is built from
+[`docs/`](docs).
+
+## Evaluation reproduction
+
+All scores are measured with [simple-evals-mm](https://github.com/llm-jp/simple-evals-mm), our evaluation framework
+for VLMs. Its leaderboard reports the same model with the same settings.
+
+## License
+
+The code in this repository is released under the Apache License 2.0. The serving plugins in `serving/` are ported
+from LLM-jp-VL's training code ([TitanVLM](https://github.com/llm-jp/TitanVLM), BSD-3-Clause).
+See the model and dataset cards for the licenses of the weights and data.
 
 ## Citation
-If you find our work useful, please consider citing the following papers:
-```bibtex
-@misc{sugiura2026jaglebuildinglargescalejapanese,
-      title={Jagle: Building a Large-Scale Japanese Multimodal Post-Training Dataset for Vision-Language Models},
-      author={Issa Sugiura and Keito Sasagawa and Keisuke Nakao and Koki Maeda and Ziqi Yin and Zhishen Yang and Shuhei Kurita and Yusuke Oda and Ryoko Tokuhisa and Daisuke Kawahara and Naoaki Okazaki},
-      year={2026},
-      eprint={2604.02048},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2604.02048},
-}
 
-@misc{sugiura2026jammevalrefinedcollectionjapanese,
-      title={JAMMEval: A Refined Collection of Japanese Benchmarks for Reliable VLM Evaluation},
-      author={Issa Sugiura and Koki Maeda and Shuhei Kurita and Yusuke Oda and Daisuke Kawahara and Naoaki Okazaki},
-      year={2026},
-      eprint={2604.00909},
-      archivePrefix={arXiv},
-      primaryClass={cs.CV},
-      url={https://arxiv.org/abs/2604.00909},
+```bibtex
+@misc{llmjp2026llmjp41vl,
+  title  = {LLM-jp-4.1 VL 9B: Pushing the Frontier of Fully Open Reasoning VLMs},
+  author = {{LLM-jp}},
+  year   = {2026},
+  note   = {TODO: arXiv}
 }
 ```
