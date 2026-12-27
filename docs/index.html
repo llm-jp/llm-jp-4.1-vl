@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LLM-jp-4.1 VL 9B · Training log</title>
-<meta name="description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and validation scores of the SFT and RL runs.">
+<meta name="description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and benchmark scores of the SFT and RL runs.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="apple-touch-icon" href="assets/favicon-192.png">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LLM-jp-4.1 VL 9B">
 <meta property="og:title" content="LLM-jp-4.1 VL 9B · Training log">
-<meta property="og:description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and validation scores of the SFT and RL runs.">
+<meta property="og:description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and benchmark scores of the SFT and RL runs.">
 <meta property="og:url" content="https://llm-jp.github.io/llm-jp-4.1-vl/">
 <meta property="og:image" content="https://llm-jp.github.io/llm-jp-4.1-vl/assets/og-image.png?v=bc5a8ba9f0">
 <meta property="og:image:width" content="1200">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="LLM-jp-4.1 VL 9B Training Log">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LLM-jp-4.1 VL 9B · Training log">
-<meta name="twitter:description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and validation scores of the SFT and RL runs.">
+<meta name="twitter:description" content="Training logs of LLM-jp-4.1 VL 9B, a fully open reasoning VLM: loss, throughput, batch composition and benchmark scores of the SFT and RL runs.">
 <meta name="twitter:image" content="https://llm-jp.github.io/llm-jp-4.1-vl/assets/og-image.png?v=bc5a8ba9f0">
 <!-- Google Analytics (the same GA4 property as the simple-evals-mm site) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-7X0Q0NSDB9"></script>
@@ -181,11 +181,11 @@ table.data th:first-child, table.data td:first-child { text-align: left; }
         is a long-reasoning subset. Training curves are averaged over bins of 50 steps.</li>
         <li><b>RL</b>: effort-controlled mixed-task RL from the SFT model. Each step samples 128 questions × 3 reasoning
         efforts × 16 rollouts. The release model is step 200 (1.2M rollouts, 12.8B trained tokens), on 96 H200 GPUs.</li>
-        <li><b>Validation</b>: 19 benchmarks, each subsampled to at most 500 items for speed (scores are not comparable with
+        <li><b>Benchmark scores</b>: 19 benchmarks, each subsampled to at most 500 items for speed (scores are not comparable with
         the full-set results in the paper). SFT checkpoints are decoded greedily at medium effort. RL checkpoints are sampled
         (temperature 1.0, top-p 0.97) at each effort, and step 0 is the SFT model under the same settings.</li>
       </ul>
-      <p>Smoothing is an exponential moving average applied to training curves only, never to validation scores.</p>
+      <p>Smoothing is an exponential moving average applied to training curves only, never to benchmark scores.</p>
       <p>Links:
         <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">model</a> ·
         <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data">SFT data</a> ·
@@ -456,9 +456,9 @@ function timelineTable(P) {
   const tiles = document.createElement("div"); tiles.className = "tiles"; P.append(tiles);
   tile(tiles, "SFT tokens", F.big(last(S["data/tokens_seen"])), "60k steps, 64 H200 GPUs");
   tile(tiles, "SFT final train loss", fmtNum(last(ema(S["loss/train"], 0.9))), "smoothed, step 60k");
-  tile(tiles, "Validation after SFT", F.score(last(SE.series.mean19)), "19-task mean, greedy, medium");
+  tile(tiles, "Benchmark score after SFT", F.score(last(SE.series.mean19)), "19-task mean, greedy, medium");
   tile(tiles, "RL rollouts", "1.2M", "200 steps, 96 H200 GPUs");
-  tile(tiles, "Validation after RL", F.score(last(RE.medium.series.mean19)), "19-task mean, sampled, medium");
+  tile(tiles, "Benchmark score after RL", F.score(last(RE.medium.series.mean19)), "19-task mean, sampled, medium");
   tile(tiles, "RL gain (medium)", "+" + (last(RE.medium.series.mean19) - RE.medium.series.mean19[0]).toFixed(1), "step 0 → 200, same settings");
   for (const ph of ["SFT", "RL"]) {
     const t = TL.total[ph];
@@ -468,7 +468,7 @@ function timelineTable(P) {
   timelineTable(P);
   const g1 = section(P, "SFT", "60k steps");
   chart(g1, { title: "Training loss", x: SX, series: [sftLine("train loss", "loss/train")], xmark: DECAY, yskip: 0.02 });
-  chart(g1, { title: "Validation score", note: "19 subsampled benchmarks, greedy, medium", x: SE.x, markers: true, yfmt: F.score,
+  chart(g1, { title: "Benchmark score", note: "19 subsampled benchmarks, greedy, medium", x: SE.x, markers: true, yfmt: F.score,
     series: [{ name: "multimodal (13)", y: SE.series.multimodal, color: "--series-1", smooth: false },
              { name: "text-only (6)", y: SE.series.text, color: "--series-2", smooth: false }], xmark: DECAY });
   const g2 = section(P, "RL", "200 steps, three reasoning efforts");
@@ -476,9 +476,9 @@ function timelineTable(P) {
     series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/raw_reward`, c)) });
   chart(g2, { title: "Rollout length", note: "mean response tokens", x: RX, yfmt: F.tok,
     series: EFF.map(([e, c]) => rlLine(e, `rollout_effort/${e}/response_len`, c)) });
-  chart(g2, { title: "Validation score", note: "19-task mean, sampled", x: RE.medium.x, markers: true, yfmt: F.score,
+  chart(g2, { title: "Benchmark score", note: "19-task mean, sampled", x: RE.medium.x, markers: true, yfmt: F.score,
     series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.mean19, color: c, smooth: false, xs: RE[e].x })) , xalign: true });
-  chart(g2, { title: "Validation output length", note: "19-task mean tokens", x: RE.medium.x, markers: true, yfmt: F.tok,
+  chart(g2, { title: "Benchmark output length", note: "19-task mean tokens", x: RE.medium.x, markers: true, yfmt: F.tok,
     series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.len19, color: c, smooth: false })) , xalign: true });
 })();
 
@@ -535,12 +535,12 @@ function timelineTable(P) {
   chart(g, { title: "Load imbalance", note: "max / mean rank FLOPs", x: SX, series: [sftLine("imbalance", "perf/imbalance")], xmark: DECAY });
   chart(g, { title: "Peak reserved memory", note: "GiB per GPU", x: SX, series: [sftLine("GiB", "memory/max_reserved(GiB)")], xmark: DECAY });
   chart(g, { title: "GPU power", note: "W, mean over GPUs", x: SX, series: [sftLine("W", "perf/gpu_power_w_mean")], xmark: DECAY });
-  g = section(P, "Validation", "every 5k steps, greedy decoding at medium effort");
+  g = section(P, "Benchmark scores", "every 5k steps, greedy decoding at medium effort");
   chart(g, { title: "19-task mean", x: SE.x, markers: true, yfmt: F.score, xmark: DECAY,
     series: [{ name: "19-task mean", y: SE.series.mean19, color: "--series-1", smooth: false }] });
   chart(g, { title: "Multimodal domains", x: SE.x, markers: true, yfmt: F.score, xmark: DECAY,
     series: ["Document", "General VQA", "Visual STEM", "Multi-image"].map((n, i) => ({ name: n, y: SE.series["group/" + n], color: CAT[i], smooth: false })) });
-  g = section(P, "Validation by benchmark", "score, greedy, medium", true);
+  g = section(P, "Scores by benchmark", "score, greedy, medium", true);
   for (const [k, name] of D.tasks) chart(g, { title: name, x: SE.x, markers: true, yfmt: F.score, height: 140, xmark: DECAY,
     series: [{ name, y: SE.series["task/" + k], color: "--series-1", smooth: false }] });
 })();
@@ -596,12 +596,12 @@ function mixBars(P) {
   chart(g, { title: "Staleness", note: "mean policy versions behind (partial rollouts)", x: RX, xmark: RL_RESUME, series: [rlLine("staleness", "rollout/stale/mean")] });
   chart(g, { title: "Groups dropped by dynamic sampling", note: "groups per step with all rollouts wrong or all correct", x: RX, series: [
     rlLine("all wrong", "rollout/dynamic_filter/drop_zero_std_0.0", "--series-1"), rlLine("all correct", "rollout/dynamic_filter/drop_zero_std_1.0", "--series-2")] });
-  g = section(P, "Validation", "19 subsampled benchmarks, sampled decoding, step 0 = SFT model");
+  g = section(P, "Benchmark scores", "19 subsampled benchmarks, sampled decoding, step 0 = SFT model");
   chart(g, { title: "19-task mean", x: RE.medium.x, markers: true, yfmt: F.score,
     series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.mean19, color: c, smooth: false })) });
   chart(g, { title: "Mean output length", note: "tokens", x: RE.medium.x, markers: true, yfmt: F.tok,
     series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series.len19, color: c, smooth: false })) });
-  g = section(P, "Validation by benchmark", "score per effort", true);
+  g = section(P, "Scores by benchmark", "score per effort", true);
   for (const [k, name] of D.tasks) chart(g, { title: name, x: RE.medium.x, markers: true, yfmt: F.score, height: 150, nolabels: true,
     series: EFF.map(([e, c]) => ({ name: e, y: RE[e].series["task/" + k], color: c, smooth: false })) });
 })();
