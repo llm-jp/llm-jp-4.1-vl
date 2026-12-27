@@ -23,7 +23,7 @@ Its weights, training data, training code and training recipe are all released.
   and the SigLIP 2 vision encoder. The SFT and RL data, the training code ([TitanVLM](https://github.com/llm-jp/TitanVLM))
   and the full [training logs](https://llm-jp.github.io/llm-jp-4.1-vl) are public.
 - **Controllable reasoning.** Three reasoning efforts (`low`, `medium`, `high`) let you trade accuracy for
-  inference cost. The model writes a reasoning trace before its answer, and its length follows the effort.
+  inference cost.
 - **Long context.** Up to 64k tokens, with up to 12 image tiles plus a thumbnail per image.
 - **Japanese and English.** Strong on chart understanding, visual perception, single-turn instruction following,
   and Japanese cultural knowledge and document understanding.
@@ -50,6 +50,10 @@ Its weights, training data, training code and training recipe are all released.
 Scores of LLM-jp-4.1 VL 9B throughout SFT and RL on representative benchmarks. Results on all 37 benchmarks, with
 other fully open and open-weight VLMs, are in the tech report and on the
 [simple-evals-mm leaderboard](https://llm-jp.github.io/simple-evals-mm), which also shows every model's outputs.
+
+Compared with the state-of-the-art open-weight models Qwen3.5-9B and Gemma-4-12B, the model is still behind on STEM,
+reasoning and coding, factual and professional knowledge, languages other than English and Japanese, GUI grounding, and
+multi-turn instruction following.
 
 ## Quickstart
 
