@@ -27,7 +27,7 @@ Its weights, training data, training code and training recipe are all released.
 - **Long context.** Up to 64k tokens, with up to 12 image tiles plus a thumbnail per image.
 - **Japanese and English.** Strong on chart understanding, visual perception, instruction following, and Japanese
   cultural knowledge and document understanding.
-- **Two-stage multimodal post-training.** SFT on 239B tokens, including 24.7M new VQA examples with
+- **Two-stage multimodal post-training.** SFT on 239B tokens, including 24.7M new multimodal examples with
   effort-controlled reasoning traces, then effort-controlled mixed-task RL on 37k curated questions for 1.2M rollouts.
 
 <p align="center"><img src="assets/model-flow-simple.png" width="85%" alt="Training pipeline"></p>
@@ -47,7 +47,7 @@ Its weights, training data, training code and training recipe are all released.
 
 <p align="center"><img src="assets/teaser.png" width="95%" alt="Scores during SFT and RL"></p>
 
-Scores of LLM-jp-4.1 VL 9B throughout SFT and RL on representative benchmarks. Results on all 36 benchmarks, with
+Scores of LLM-jp-4.1 VL 9B throughout SFT and RL on representative benchmarks. Results on all 37 benchmarks, with
 other fully open and open-weight VLMs, are in the tech report and on the
 [simple-evals-mm leaderboard](https://llm-jp.github.io/simple-evals-mm), which also shows every model's outputs.
 
@@ -227,7 +227,7 @@ conversations differ no more than text-only ones.
 
 The full logs of the SFT run (60k steps, 239B tokens) and the RL run (200 steps, 1.2M rollouts) are at
 **https://llm-jp.github.io/llm-jp-4.1-vl**: loss by domain and effort, optimization, data composition, throughput,
-RL rewards and response lengths per effort, and validation scores during training. The page is built from
+RL rewards and response lengths per effort, and benchmark scores during training. The page is built from
 [`docs/`](docs).
 
 ## Evaluation reproduction
