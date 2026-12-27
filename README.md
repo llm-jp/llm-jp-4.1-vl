@@ -25,8 +25,8 @@ Its weights, training data, training code and training recipe are all released.
 - **Controllable reasoning.** Three reasoning efforts (`low`, `medium`, `high`) let you trade accuracy for
   inference cost. The model writes a reasoning trace before its answer, and its length follows the effort.
 - **Long context.** Up to 64k tokens, with up to 12 image tiles plus a thumbnail per image.
-- **Japanese and English.** Strong on chart understanding, visual perception, instruction following, and Japanese
-  cultural knowledge and document understanding.
+- **Japanese and English.** Strong on chart understanding, visual perception, single-turn instruction following,
+  and Japanese cultural knowledge and document understanding.
 - **Two-stage multimodal post-training.** SFT on 239B tokens, including 24.7M new multimodal examples with
   effort-controlled reasoning traces, then effort-controlled mixed-task RL on 37k curated questions for 1.2M rollouts.
 
