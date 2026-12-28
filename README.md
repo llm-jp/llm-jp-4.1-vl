@@ -83,10 +83,10 @@ messages = [{"role": "user", "content": [
 ]}]
 inputs = processor.apply_chat_template(
     messages, tokenize=True, add_generation_prompt=True, return_dict=True, return_tensors="pt",
-    reasoning_effort="medium",  # "low", "medium" or "high"
+    reasoning_effort="high",  # "low", "medium" or "high"
 ).to(model.device)
 inputs["pixel_values"] = inputs["pixel_values"].to(model.dtype)
-out = model.generate(**inputs, max_new_tokens=16384, do_sample=False)  # returns only the new tokens
+out = model.generate(**inputs, max_new_tokens=32768, do_sample=False)  # returns only the new tokens
 print(processor.decode(out[0], skip_special_tokens=False))
 ```
 
@@ -100,8 +100,8 @@ covers text-only, single-image, multi-image and multi-turn inputs.
 | Effort | Use |
 |---|---|
 | `low` | Short reasoning, lowest latency. |
-| `medium` | Default. Balanced accuracy and cost. |
-| `high` | Longest reasoning, best on hard math, STEM and visual reasoning. |
+| `medium` | Balanced accuracy and cost. |
+| `high` | Default. Longest reasoning and best scores, most clearly on math, coding and other hard text tasks. |
 
 Pass it as `reasoning_effort` to `apply_chat_template` (Transformers) or in `chat_template_kwargs` (vLLM / SGLang).
 
@@ -173,8 +173,8 @@ r = client.chat.completions.create(
         {"type": "image_url", "image_url": {"url": "https://example.com/image.jpg"}},
         {"type": "text", "text": "この画像を説明してください。"},
     ]}],
-    max_tokens=16384, temperature=0,
-    extra_body={"chat_template_kwargs": {"reasoning_effort": "medium"}, "skip_special_tokens": False},
+    max_tokens=32768, temperature=0,
+    extra_body={"chat_template_kwargs": {"reasoning_effort": "high"}, "skip_special_tokens": False},
 )
 print(r.choices[0].message.content)
 ```

@@ -1,6 +1,6 @@
 """Chat with LLM-jp-4.1 VL 9B through Hugging Face Transformers.
 
-    python cookbooks/transformers_chat.py [--model llm-jp/llm-jp-4.1-vl-9b] [--effort medium]
+    python cookbooks/transformers_chat.py [--model llm-jp/llm-jp-4.1-vl-9b] [--effort high]
 
 Covers text-only, single-image, multi-image and multi-turn inputs. The model is a reasoning model: it first writes
 a reasoning trace (Harmony "analysis" channel) and then the answer ("final" channel). `generate()` returns both.
@@ -24,7 +24,7 @@ def load(model_id):
     return model, processor
 
 
-def generate(model, processor, messages, reasoning_effort="medium", max_new_tokens=16384, temperature=0.0, date=None):
+def generate(model, processor, messages, reasoning_effort="high", max_new_tokens=32768, temperature=0.0, date=None):
     """reasoning_effort: "low", "medium" or "high". date: the "Current date" of the system message (YYYY-MM-DD,
     default today, "" for none). Returns (reasoning, answer)."""
     kwargs = {} if date is None else {"conversation_start_date": date}
@@ -57,7 +57,7 @@ def generate(model, processor, messages, reasoning_effort="medium", max_new_toke
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--model", default="llm-jp/llm-jp-4.1-vl-9b")
-    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high"])
+    ap.add_argument("--effort", default="high", choices=["low", "medium", "high"])
     ap.add_argument("--date", default=None, help='"Current date" in the system message (YYYY-MM-DD, default: today, "" for none)')
     args = ap.parse_args()
     model, processor = load(args.model)

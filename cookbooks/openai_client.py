@@ -1,6 +1,6 @@
 """Query an LLM-jp-4.1 VL 9B server (vLLM or SGLang, see the README) through the OpenAI-compatible chat API.
 
-    python cookbooks/openai_client.py --base-url http://localhost:8000/v1 [--effort medium]
+    python cookbooks/openai_client.py --base-url http://localhost:8000/v1 [--effort high]
 
 Images are sent as base64 data URLs. The reasoning effort goes to the chat template through `chat_template_kwargs`.
 The Harmony special tokens are kept in the output (`skip_special_tokens: false`) and split here into the reasoning
@@ -33,7 +33,7 @@ def split_harmony(text):
     return reasoning, re.sub(r"<\|[^|]*\|>", "", answer).strip()
 
 
-def chat(client, model, messages, effort="medium", max_tokens=16384, temperature=0.0, date=None):
+def chat(client, model, messages, effort="high", max_tokens=32768, temperature=0.0, date=None):
     """date: the "Current date" of the system message (YYYY-MM-DD, default today, "" for none)."""
     kwargs = {"reasoning_effort": effort}
     if date is not None:
@@ -52,7 +52,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", default="http://localhost:8000/v1")
     ap.add_argument("--model", default=None, help="served model name (default: the first one the server lists)")
-    ap.add_argument("--effort", default="medium", choices=["low", "medium", "high"])
+    ap.add_argument("--effort", default="high", choices=["low", "medium", "high"])
     ap.add_argument("--date", default=None, help='"Current date" in the system message (YYYY-MM-DD, default: today, "" for none)')
     args = ap.parse_args()
     client = OpenAI(base_url=args.base_url, api_key="EMPTY")
