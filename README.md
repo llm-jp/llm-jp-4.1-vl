@@ -1,18 +1,21 @@
-<div align="center">
+<h1 align="center">LLM-jp-4.1 VL</h1>
 
-<img src="assets/llmjp_logo.png" width="64" alt="LLM-jp logo">
+<p align="center">
+  <img src="assets/llmjp_logo.png" alt="LLM-jp" width="72">
+</p>
 
-# LLM-jp-4.1 VL
-
-🤗 <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b">Model</a>
-&nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data">SFT Data</a>
-&nbsp;|&nbsp; 📊 <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-rl-data">RL Data</a>
-&nbsp;|&nbsp; 💻 <a href="https://github.com/llm-jp/TitanVLM">TitanVLM</a>
-&nbsp;|&nbsp; 📄 <a href="#citation">Paper</a>
-&nbsp;|&nbsp; 📈 <a href="https://llm-jp.github.io/llm-jp-4.1-vl">Training Log</a>
-&nbsp;|&nbsp; 🏆 <a href="https://llm-jp.github.io/simple-evals-mm">Leaderboard</a>
-
-</div>
+<p align="center">
+  <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b"><img alt="Model: LLM-jp-4.1 VL 9B" src="https://img.shields.io/badge/Model-LLM--jp--4.1_VL_9B-FFD21E?logo=huggingface"></a>
+  <a href="https://huggingface.co/llm-jp/llm-jp-4.1-vl-9b-sft"><img alt="Model: SFT checkpoint" src="https://img.shields.io/badge/Model-SFT_checkpoint-FFD21E?logo=huggingface"></a>
+  <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-sft-data"><img alt="Dataset: SFT data" src="https://img.shields.io/badge/Dataset-SFT_data-FFD21E?logo=huggingface"></a>
+  <a href="https://huggingface.co/datasets/llm-jp/llm-jp-4.1-vl-rl-data"><img alt="Dataset: RL data" src="https://img.shields.io/badge/Dataset-RL_data-FFD21E?logo=huggingface"></a><br>
+  <a href="https://llm-jp.github.io/llm-jp-4.1-vl/paper/"><img alt="Paper" src="https://img.shields.io/badge/Paper-B31B1B?logo=arxiv&logoColor=fff"></a>
+  <a href="https://llm-jp.github.io/llm-jp-4.1-vl/"><img alt="Blog" src="https://img.shields.io/badge/Blog-257DE0?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNiAyaDhsNSA1djE1SDZ6Ii8%2BPHBhdGggZD0iTTkgMTFoN005IDE1aDdNOSAxOWg0Ii8%2BPC9zdmc%2B"></a>
+  <a href="https://llm-jp.github.io/llm-jp-4.1-vl/log/"><img alt="Training log" src="https://img.shields.io/badge/Training_log-257DE0?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMyAzdjE4aDE4Ii8%2BPHBhdGggZD0iTTYgN2MzIDkgNyAxMCAxNCAxMCIvPjwvc3ZnPg%3D%3D"></a>
+  <a href="https://llm-jp.github.io/simple-evals-mm"><img alt="Leaderboard" src="https://img.shields.io/badge/Leaderboard-257DE0?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjIuMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNNCAyMXYtOGg1djhNOS41MDAgMjFWNGg1djE3TTE1IDIxdi01aDV2NXoiLz48L3N2Zz4%3D"></a><br>
+  <a href="https://github.com/llm-jp/TitanVLM"><img alt="GitHub: TitanVLM" src="https://img.shields.io/badge/GitHub-TitanVLM-181717?logo=github"></a>
+  <a href="https://github.com/llm-jp/simple-evals-mm"><img alt="GitHub: simple-evals-mm" src="https://img.shields.io/badge/GitHub-simple--evals--mm-181717?logo=github"></a>
+</p>
 
 ## Introduction
 
@@ -212,10 +215,10 @@ See the model and dataset cards for the licenses of the weights and data.
 ## Citation
 
 ```bibtex
-@misc{llmjp2026llmjp41vl,
-  title  = {LLM-jp-4.1 VL 9B: Pushing the Frontier of Fully Open Reasoning VLMs},
-  author = {{LLM-jp}},
-  year   = {2026},
-  note   = {TODO: arXiv}
+@misc{llmjp2027llmjp41vl,
+  title  = {{LLM-jp-4.1 VL 9B}: Pushing the Frontier of Fully Open Reasoning {VLMs}},
+  author = {{LLM-jp Team} and Issa Sugiura and Junnosuke Hamamoto and Atsushi Yanagisawa and Keisuke Nakao and Koki Maeda and Zhishen Yang and Zhengdong Yang and Yun-Ang Wu and Koichi Akabe and Kouta Nakayama and Takashi Kodama and Shuhei Kurita and Yusuke Oda and Ryoko Tokuhisa and Daisuke Kawahara and Sadao Kurohashi and Naoaki Okazaki},
+  year   = {2027},
+  url    = {https://llm-jp.github.io/llm-jp-4.1-vl/paper/}
 }
 ```
